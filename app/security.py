@@ -1,33 +1,139 @@
-import secrets
+
 import hashlib
+import hmac
+import secrets
+from datetime import datetime, timedelta, timezone
 
+import jwt
 from pwdlib import PasswordHash
+from fastapi import HTTPException, status
+
+from app.config import JWT_SECRET_KEY, JWT_ALGORITHM
 
 
-# Create the password hashing utility
-password_hash = PasswordHash.recommended()
+# --------------------------------------------------
+# PASSWORD HASHING
+# --------------------------------------------------
+
+password_hasher = PasswordHash.recommended()
 
 
-# Hash a password before storing it in PostgreSQL
 def hash_password(password: str) -> str:
-    return password_hash.hash(password)
+    return password_hasher.hash(password)
 
 
-# Verify an entered password against its stored hash
 def verify_password(password: str, hashed_password: str) -> bool:
-    return password_hash.verify(password, hashed_password)
+    return password_hasher.verify(password, hashed_password)
 
 
-# Generate a secure random session token
-def generate_session_token() -> str:
+# --------------------------------------------------
+# SECURE RANDOM TOKENS
+# --------------------------------------------------
+
+def generate_token() -> str:
     return secrets.token_urlsafe(32)
 
 
-# Hash the session token before storing it in PostgreSQL
-def hash_session_token(token: str) -> str:
+def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
-# generate a random otp
-def generate_otp():
-    return f"{secrets.randbelow(1000000):06d}"
-def hash_otp(otp:str):
-    return hashlib.sha256(otp.encode()).hexdigest()
+
+
+# --------------------------------------------------
+# OTP
+# --------------------------------------------------
+
+def generate_otp() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def hash_otp(otp: str) -> str:
+    return hash_token(otp)
+
+
+def verify_otp(otp: str, stored_hash: str) -> bool:
+    return hmac.compare_digest(hash_otp(otp), stored_hash)
+
+
+# --------------------------------------------------
+# JWT
+# --------------------------------------------------
+
+def create_access_token(
+    user_id: str,
+    tenant_id: str,
+    expires_minutes: int = 15,
+) -> str:
+
+    if not JWT_SECRET_KEY:
+        raise RuntimeError("JWT_SECRET_KEY is missing from .env")
+
+    now = datetime.now(timezone.utc)
+
+    payload = {
+        "sub": user_id,
+        "tenant_id": tenant_id,
+        "iat": now,
+        "exp": now + timedelta(minutes=expires_minutes),
+        "jti": secrets.token_urlsafe(16),
+    }
+
+    return jwt.encode(
+        payload,
+        JWT_SECRET_KEY,
+        algorithm=JWT_ALGORITHM,
+    )
+
+
+def verify_access_token(token: str) -> dict:
+
+    if not JWT_SECRET_KEY:
+        raise RuntimeError("JWT_SECRET_KEY is missing from .env")
+
+    try:
+        payload = jwt.decode(
+            token,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM],
+        )
+
+        if not payload.get("sub") or not payload.get("tenant_id"):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid authentication token",
+            )
+
+        return payload
+
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token",
+        )
+
+
+# --------------------------------------------------
+# RBAC: USER CREATION PERMISSIONS
+# --------------------------------------------------
+
+ROLE_CREATION_PERMISSIONS = {
+    "Admin": {"Coordinator", "Member", "Viewer"},
+    "Coordinator": {"Member", "Viewer"},
+    "Member": set(),
+    "Viewer": set(),
+}
+
+
+def can_create_user(actor_role: str, target_role: str) -> bool:
+    allowed_roles = ROLE_CREATION_PERMISSIONS.get(actor_role, set())
+    return target_role in allowed_roles
+
+
+def check_user_creation_permission(
+    actor_role: str,
+    target_role: str,
+):
+    if not can_create_user(actor_role, target_role):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to create this user",
+        )
