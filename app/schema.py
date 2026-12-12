@@ -62,4 +62,12 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
-class
+
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    otp: str = Field(min_length=6, max_length=6)
+
+
+class Verify2FARequest(BaseModel):
+    challenge_token: str
+    code: str = Field(min_length=6, max_length=6)

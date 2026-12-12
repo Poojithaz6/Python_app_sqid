@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session as DBSession
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database import get_db
-from app.model import Tenant, User, Session as DBSessionModel
+from app.model import Tenant, User, Session as DBSessionModel, AuthChallenge
 from app.schema import (
     RegisterRequest,
     LoginRequest,
@@ -32,8 +32,11 @@ from app.security import (
     hash_password,
     verify_password,
     generate_session_token,
-    hash_session_token
+    hash_session_token,
+    generate_otp,
+    hash_otp
 )
+from app.email_service import send_otp_email
 
 app = FastAPI(title="Snip API")
 
@@ -173,6 +176,7 @@ def register_workspace(
     email = str(data.email).lower().strip()
     domain = email.split("@")[-1]
 
+
     if domain in PERSONAL_DOMAINS:
         raise HTTPException(
             400,
@@ -194,7 +198,7 @@ def register_workspace(
         tenant = Tenant(
             workspace_name=data.workspace_name.strip(),
             domain=domain,
-            status="active"
+            status="pending_verification"
         )
 
         db.add(tenant)
@@ -206,15 +210,31 @@ def register_workspace(
             email=email,
             password_hash=hash_password(data.password),
             role=Role.ADMIN.value,
-            status="active",
+            status="pending_verification",
             must_change_password=False,
             terms_accepted_at=now_utc()
         )
 
         db.add(admin)
+        db.flush()
+
+        otp=generate_otp()
+
+        challenge = AuthChallenge(
+            user_id=admin.id,
+            purpose="email_verification",
+            token_hash=hash_otp(otp),
+            expires_at=now_utc() + timedelta(minutes=10),
+            attempts=0
+        )
+
+        db.add(challenge)
         db.commit()
+
         db.refresh(tenant)
         db.refresh(admin)
+        send_otp_email(admin.email,otp)
+
 
         return {
             "message": "Workspace created successfully",

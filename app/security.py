@@ -29,4 +29,5 @@ def hash_session_token(token: str) -> str:
 # generate a random otp
 def generate_otp():
     return f"{secrets.randbelow(1000000):06d}"
-# mai
+def hash_otp(otp:str):
+    return hashlib.sha256(otp.encode()).hexdigest()
