@@ -59,7 +59,19 @@ from app.oauth import (
 )
 
 
-app = FastAPI(title="Snip API")
+openapi_tags = [
+    {"name": "01. Registration", "description": "Create a Snip workspace and register its first Admin."},
+    {"name": "02. Email Verification", "description": "Verify the Admin email address and activate the workspace."},
+    {"name": "03. Login", "description": "Sign in using email and password."},
+    {"name": "04. OTP Login", "description": "Request and verify a passwordless login OTP."},
+    {"name": "05. Session Management", "description": "Log out and manage the current authenticated session."},
+    {"name": "06. Password Management", "description": "Change a password or recover access using a reset link."},
+    {"name": "07. User & Invitations", "description": "Create team users and accept invitations."},
+    {"name": "08. Google Authentication", "description": "Sign in with Google using OpenID Connect."},
+    {"name": "09. Health Check", "description": "Check whether the Snip API is running."},
+]
+
+app = FastAPI(title="Snip API", openapi_tags=openapi_tags)
 bearer = HTTPBearer()
 
 SESSION_MINUTES = 15
@@ -290,7 +302,7 @@ def get_auth_context(
 # 1. Admin registration
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/register", status_code=201)
+@app.post("/api/v1/auth/register", status_code=201, tags=["01. Registration"])
 def register(
     data: RegisterRequest,
     db: DBSession = Depends(get_db),
@@ -344,7 +356,7 @@ def register(
 # 2. Verify Admin registration OTP
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/verify-email")
+@app.post("/api/v1/auth/verify-email", tags=["02. Email Verification"])
 def verify_email(
     data: VerifyOTPRequest,
     db: DBSession = Depends(get_db),
@@ -383,7 +395,7 @@ def verify_email(
 # 3. Password login
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/login")
+@app.post("/api/v1/auth/login", tags=["03. Login"])
 def login(
     data: LoginRequest,
     db: DBSession = Depends(get_db),
@@ -420,7 +432,7 @@ def login(
 # 4. Passwordless login - request OTP
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/request-otp")
+@app.post("/api/v1/auth/request-otp", tags=["04. OTP Login"])
 def request_login_otp(
     data: RequestOTPRequest,
     db: DBSession = Depends(get_db),
@@ -443,7 +455,7 @@ def request_login_otp(
 # 5. Passwordless login - verify OTP
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/verify-otp")
+@app.post("/api/v1/auth/verify-otp", tags=["04. OTP Login"])
 def verify_login_otp(
     data: VerifyOTPRequest,
     db: DBSession = Depends(get_db),
@@ -476,7 +488,7 @@ def verify_login_otp(
 # 6. Logout
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/logout")
+@app.post("/api/v1/auth/logout", tags=["05. Session Management"])
 def logout(
     auth=Depends(get_auth_context),
     db: DBSession = Depends(get_db),
@@ -492,7 +504,7 @@ def logout(
 # 7. Change password
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/change-password")
+@app.post("/api/v1/auth/change-password", tags=["06. Password Management"])
 def change_password(
     data: ChangePasswordRequest,
     auth=Depends(get_auth_context),
@@ -525,7 +537,7 @@ def change_password(
 # 8. Admin / Coordinator creates an employee
 # --------------------------------------------------
 
-@app.post("/api/v1/users", status_code=201)
+@app.post("/api/v1/users", status_code=201, tags=["07. User & Invitations"])
 def create_user(
     data: CreateUserRequest,
     auth=Depends(get_auth_context),
@@ -606,7 +618,7 @@ def create_user(
 # 9. Accept invitation and set password
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/accept-invitation")
+@app.post("/api/v1/auth/accept-invitation", tags=["07. User & Invitations"])
 def accept_invitation(
     data: AcceptInvitationRequest,
     db: DBSession = Depends(get_db),
@@ -661,7 +673,7 @@ def accept_invitation(
 # 10. Forgot password - request magic link
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/forgot-password")
+@app.post("/api/v1/auth/forgot-password", tags=["06. Password Management"])
 def forgot_password(
     data: ForgotPasswordRequest,
     db: DBSession = Depends(get_db),
@@ -702,7 +714,7 @@ def forgot_password(
 # 11. Reset password using magic link
 # --------------------------------------------------
 
-@app.post("/api/v1/auth/reset-password")
+@app.post("/api/v1/auth/reset-password", tags=["06. Password Management"])
 def reset_password(
     data: ResetPasswordRequest,
     db: DBSession = Depends(get_db),
@@ -761,7 +773,7 @@ def reset_password(
 # 12. Google OIDC - start login
 # --------------------------------------------------
 
-@app.get("/api/v1/auth/google")
+@app.get("/api/v1/auth/google", tags=["08. Google Authentication"])
 def google_login(db: DBSession = Depends(get_db)):
     login_url = create_google_login_url(db)
     return {"authorization_url": login_url}
@@ -771,7 +783,7 @@ def google_login(db: DBSession = Depends(get_db)):
 # 13. Google OIDC - callback
 # --------------------------------------------------
 
-@app.get("/api/v1/auth/google/callback")
+@app.get("/api/v1/auth/google/callback", tags=["08. Google Authentication"])
 async def google_callback(
     code: str = Query(...),
     state: str = Query(...),
@@ -853,6 +865,6 @@ async def google_callback(
 # 14. Health check
 # --------------------------------------------------
 
-@app.get("/health")
+@app.get("/health", tags=["09. Health Check"])
 def health_check():
     return {"status": "ok"}
