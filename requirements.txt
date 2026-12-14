@@ -16,3 +16,4 @@ cryptography
 httpx
 
 pytest
+qrcode

@@ -3,9 +3,7 @@ from logging.config import fileConfig
 from sqlalchemy import create_engine, pool
 from alembic import context
 
-from app.database import Base, DATABASE_URL
-from app import model
-
+from app.db.database import Base, DATABASE_URL
 
 # Alembic configuration
 config = context.config

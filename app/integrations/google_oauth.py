@@ -9,14 +9,14 @@ from cryptography.fernet import Fernet
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.config import (
+from app.core.config import (
     GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET,
     GOOGLE_REDIRECT_URI,
     FERNET_KEY,
 )
-from app.model import OAuthTransaction, User
-from app.security import hash_token
+from app.models.model import OAuthTransaction, User
+from app.core.security import hash_token
 
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"

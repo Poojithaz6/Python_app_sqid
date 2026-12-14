@@ -1,4 +1,4 @@
-from app.qr_service import generate_qr_and_upload
+from app.services.qr_service import generate_qr_and_upload
 
 url = "https://www.google.com"
 

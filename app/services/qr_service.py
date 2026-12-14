@@ -5,7 +5,7 @@ import uuid
 from io import BytesIO
 from urllib.parse import urlparse
 
-from .minio_client import get_minio_client
+from app.integrations.minio_client import get_minio_client
 import os
 
 

@@ -8,7 +8,7 @@ import jwt
 from pwdlib import PasswordHash
 from fastapi import HTTPException, status
 
-from app.config import JWT_SECRET_KEY, JWT_ALGORITHM
+from app.core.config import JWT_SECRET_KEY, JWT_ALGORITHM
 
 
 # --------------------------------------------------

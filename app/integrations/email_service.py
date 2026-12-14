@@ -2,7 +2,7 @@
 import smtplib
 from email.message import EmailMessage
 
-from app.config import (
+from app.core.config import (
     SMTP_HOST,
     SMTP_PORT,
     SMTP_EMAIL,
