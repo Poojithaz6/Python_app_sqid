@@ -11,16 +11,7 @@ from app.core.config import (
 )
 
 
-def send_email(to_email: str, subject: str, body: str):
-    """
-    Send email using the configured SMTP server.
-
-    Mailpit:
-        No username/password, no TLS, no SSL.
-
-    Production SMTP:
-        Supports optional authentication and TLS/SSL.
-    """
+def send_email(to_email: str, subject: str, body: str): #this is the
 
     if not SMTP_HOST or not SMTP_EMAIL:
         raise RuntimeError(
